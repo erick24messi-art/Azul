@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="LEAL Ops">
+<meta name="application-name" content="LEAL Ops">
+<meta name="theme-color" content="#000000" id="themeColor">
+<meta name="format-detection" content="telephone=no">
+<title>LEAL Ops</title>
+<link rel="icon" id="favicon" href="">
+<link rel="apple-touch-icon" id="appleIcon" href="">
+<link rel="manifest" id="manifestLink" href="">
+<script>
+/* ===== ICONO SVG + MANIFEST DINÁMICO ===== */
+(function(){
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#000"/><circle cx="50" cy="50" r="38" fill="none" stroke="#FFC400" stroke-width="3" opacity=".45"/><circle cx="50" cy="50" r="24" fill="none" stroke="#FFC400" stroke-width="2" opacity=".3"/><path fill="#FFC400" d="M50 12 L55 40 L86 55 L86 63 L55 55 L53 76 L63 84 L63 90 L50 86 L37 90 L37 84 L47 76 L45 55 L14 63 L14 55 L45 40 Z"/></svg>';
+  var uri='data:image/svg+xml;base64,'+btoa(svg);
+  window.__ICON_SVG=uri;
+  document.getElementById('favicon').href=uri;
+  document.getElementById('appleIcon').href=uri;
+  function setManifest(icons){
+    var m={name:"LEAL Ops - Rampa ALC",short_name:"LEAL Ops",display:"standalone",orientation:"portrait",
+      background_color:"#000000",theme_color:"#000000",
+      start_url:location.href.split('#')[0],scope:location.href.split('#')[0].replace(/[^\/]*$/,''),icons:icons};
+    try{
+      var b=new Blob([JSON.stringify(m)],{type:'application/manifest+json'});
+      document.getElementById('manifestLink').href=URL.createObjectURL(b);
+    }catch(e){
+      document.getElementById('manifestLink').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));
+    }
+  }
+  setManifest([{src:uri,sizes:"any",type:"image/svg+xml",purpose:"any"}]);
+  /* PNG 192/512 generados con canvas (mejor compatibilidad Android) */
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var out=[{src:uri,sizes:"any",type:"image/svg+xml",purpose:"any"}];
+      [192,512].forEach(function(s){
+        var c=document.createElement('canvas');c.width=c.height=s;
+        c.getContext('2d').drawImage(img,0,0,s,s);
+        out.push({src:c.toDataURL('image/png'),sizes:s+"x"+s,type:"image/png",purpose:"any maskable"});
+        if(s===192)document.getElementById('appleIcon').href=out[out.length-1].src;
+      });
+      setManifest(out);
+    }catch(e){}
+  };
+  img.src=uri;
+})();
+</script>
+<style>
+:root{
+  --bg:#000;--bg2:#111;--bg3:#1a1a1a;--fg:#fff;--mut:#8a8a8a;--bd:#2a2a2a;--bw:1px;
+  --amber:#FFC400;--cyan:#00E5FF;--ok:#00C853;--bad:#FF1744;--blue:#2979FF;
+  --top:58px;--nav:72px;
+}
+body.sun{--bg:#fff;--bg2:#fff;--bg3:#fff;--fg:#000;--mut:#000;--bd:#000;--bw:3px;--ok:#00A040;--bad:#D50000;--blue:#0039CB;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"Roboto","Segoe UI",system-ui,sans-serif;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+input{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+
+/* TOP BAR */
+#top{position:fixed;top:0;left:0;right:0;height:calc(var(--top) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
+  background:var(--bg);border-bottom:var(--bw) solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding-left:14px;padding-right:8px;z-index:50}
+#top .brand{font-weight:900;font-size:20px;letter-spacing:1px}
+#top .brand span{color:var(--amber)}
+body.sun #top .brand span{color:#000;text-decoration:underline}
+#sunBtn{min-width:120px;height:44px;border-radius:10px;border:var(--bw) solid var(--fg);background:var(--bg2);font-weight:800;font-size:15px}
+body.sun #sunBtn{background:#000;color:#fff}
+
+/* MAIN */
+main{position:fixed;top:calc(var(--top) + env(safe-area-inset-top));bottom:calc(var(--nav) + env(safe-area-inset-bottom));left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tab{display:none;padding:14px 14px 30px}
+.tab.on{display:block}
+
+/* NAV */
+#nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+  background:var(--bg);border-top:var(--bw) solid var(--bd);display:flex;z-index:50}
+#nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:800;color:var(--mut);letter-spacing:.5px}
+#nav button .ic{font-size:24px;line-height:1}
+#nav button.on{color:var(--amber);box-shadow:inset 0 4px 0 var(--amber)}
+body.sun #nav button{color:#666}
+body.sun #nav button.on{color:#000;background:#FFC400;box-shadow:inset 0 5px 0 #000}
+
+/* COMMON */
+.bigin{width:100%;height:84px;font-size:46px;font-weight:900;text-align:center;letter-spacing:10px;text-transform:uppercase;
+  background:var(--bg2);color:var(--fg);border:3px solid var(--bd);border-radius:16px;outline:none;caret-color:var(--amber)}
+.bigin:focus{border-color:var(--amber)}
+body.sun .bigin{border:4px solid #000}
+.bigin::placeholder{color:#444;letter-spacing:6px}
+body.sun .bigin::placeholder{color:#999}
+.row{display:flex;gap:10px;align-items:center}
+.btn{height:56px;border-radius:12px;border:var(--bw) solid var(--bd);background:var(--bg3);font-size:17px;font-weight:800;padding:0 16px}
+body.sun .btn{border-color:#000}
+.btn.pri{background:var(--amber);color:#000;border-color:var(--amber)}
+body.sun .btn.pri{border-color:#000}
+.btn.icon{width:56px;padding:0;font-size:26px;flex:0 0 56px}
+.lbl{font-size:13px;font-weight:800;color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin:16px 2px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:48px;min-width:72px;padding:0 14px;border-radius:12px;border:var(--bw) solid var(--bd);background:var(--bg3);font-size:20px;font-weight:900;letter-spacing:2px}
+.chip.ex{border-left:6px solid var(--amber)}
+.chip.sl{border-left:6px solid var(--cyan)}
+body.sun .chip.ex{border-left:10px solid #FFC400}
+body.sun .chip.sl{border-left:10px solid #00B8D4}
+.empty{color:var(--mut);text-align:center;padding:26px 10px;font-size:17px;font-weight:600}
+
+/* FUEL RESULT */
+#fuelRes{margin-top:14px}
+.prov{border-radius:20px;padding:22px 14px 18px;text-align:center;color:#000;border:3px solid transparent}
+body.sun .prov{border:5px solid #000}
+.prov.ex{background:var(--amber)}
+.prov.sl{background:var(--cyan)}
+.prov.no{background:var(--bg3);color:var(--fg);border:3px dashed var(--mut)}
+.prov .code{font-size:30px;font-weight:900;letter-spacing:6px;opacity:.8}
+.prov .name{font-size:68px;font-weight:900;letter-spacing:2px;line-height:1.05;margin:4px 0}
+.prov .sub{font-size:15px;font-weight:800;letter-spacing:1px;opacity:.75}
+.schtag{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:8px;background:#000;color:#fff;font-weight:900;font-size:15px;letter-spacing:1px}
+.toPark{width:100%;margin-top:12px;height:64px;font-size:19px}
+
+/* DELAYS */
+#rules{position:sticky;top:-14px;margin:-14px -14px 0;padding:12px 14px;background:#2a0000;border-bottom:3px solid var(--bad);z-index:5}
+body.sun #rules{background:#fff;border-bottom:5px solid #000}
+#rules ol{padding-left:22px;font-size:14px;font-weight:800;line-height:1.4;color:#fff}
+body.sun #rules ol{color:#000}
+#rules b{color:#FF8A80}
+body.sun #rules b{color:#D50000}
+#dlSearch{width:100%;height:60px;font-size:22px;font-weight:700;padding:0 16px;margin-top:12px;background:var(--bg2);color:var(--fg);border:3px solid var(--bd);border-radius:14px;outline:none}
+#dlSearch:focus{border-color:var(--amber)}
+body.sun #dlSearch{border:4px solid #000}
+#cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+#cats::-webkit-scrollbar{display:none}
+#cats button{flex:0 0 auto;height:44px;padding:0 14px;border-radius:22px;border:var(--bw) solid var(--bd);background:var(--bg3);font-weight:800;font-size:14px;white-space:nowrap}
+#cats button.on{background:var(--amber);color:#000;border-color:var(--amber)}
+body.sun #cats button{border-color:#000}
+body.sun #cats button.on{border-color:#000}
+.dl{display:flex;gap:12px;background:var(--bg2);border:var(--bw) solid var(--bd);border-radius:14px;padding:12px;margin-top:10px}
+.dl .n{flex:0 0 72px;height:72px;border-radius:12px;background:var(--amber);color:#000;font-size:38px;font-weight:900;display:flex;align-items:center;justify-content:center;border:0}
+body.sun .dl .n{border:3px solid #000}
+.dl .n.warn{background:var(--bad);color:#fff}
+.dl .t{font-size:18px;font-weight:900;line-height:1.15}
+.dl .c{font-size:11px;font-weight:800;color:var(--mut);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px}
+.dl .d{font-size:15px;line-height:1.35;margin-top:4px;color:var(--fg);opacity:.88;-webkit-user-select:text;user-select:text}
+body.sun .dl .d{opacity:1;font-weight:600}
+.cnt{font-size:13px;color:var(--mut);font-weight:700;margin-top:8px}
+
+/* PARKING */
+.schTog{display:flex;gap:10px;margin-top:8px}
+.schTog button{flex:1;height:72px;border-radius:14px;border:3px solid var(--bd);background:var(--bg3);font-size:20px;font-weight:900;letter-spacing:.5px}
+body.sun .schTog button{border:4px solid #000}
+.schTog button.on.s{background:var(--blue);border-color:var(--blue);color:#fff}
+.schTog button.on.ns{background:#AA00FF;border-color:#AA00FF;color:#fff}
+body.sun .schTog button.on{border-color:#000}
+#autoMsg{font-size:15px;font-weight:800;margin-top:8px;min-height:20px}
+.pin{display:flex;gap:10px}
+.pin .bigin{flex:1}
+#pkIata{height:60px;font-size:28px;letter-spacing:6px}
+#mapWrap{margin-top:8px;background:var(--bg2);border:var(--bw) solid var(--bd);border-radius:16px;padding:6px}
+#map{width:100%;height:auto;display:block}
+#map .bld{fill:#262626;stroke:#555;stroke-width:1.5}
+body.sun #map .bld{fill:#ddd;stroke:#000;stroke-width:3}
+#map .bldT{fill:#bbb;font-size:13px;font-weight:900;letter-spacing:3px}
+body.sun #map .bldT{fill:#000}
+#map .st rect{fill:var(--bg3);stroke:var(--mut);stroke-width:1.5}
+body.sun #map .st rect{fill:#fff;stroke:#000;stroke-width:3}
+#map .st.zp rect{stroke:var(--blue)}
+#map .st.zd rect{stroke:#AA00FF}
+#map .st.zx rect{stroke:var(--amber)}
+#map .st text{fill:var(--fg);font-size:14px;font-weight:900;pointer-events:none}
+#map .st.sel rect{fill:var(--amber);stroke:#fff;stroke-width:3}
+body.sun #map .st.sel rect{fill:#FFC400;stroke:#000;stroke-width:5}
+#map .st.sel text{fill:#000}
+#map .apr{fill:var(--mut);font-size:11px;font-weight:800;letter-spacing:4px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:800;color:var(--mut);padding:6px 6px 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#pkRes{margin-top:14px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.badge{padding:10px 14px;border-radius:10px;font-weight:900;font-size:17px;letter-spacing:.5px}
+.badge.y{background:var(--amber);color:#000}
+.badge.b{background:var(--blue);color:#fff}
+body.sun .badge{border:3px solid #000}
+.verdict{border-radius:20px;padding:20px 16px;color:#fff}
+body.sun .verdict{border:5px solid #000}
+.verdict.ok{background:var(--ok);color:#000}
+.verdict.bad{background:var(--bad);animation:pulse 1s ease-in-out 3}
+.verdict.info{background:var(--bg3);color:var(--fg);border:3px dashed var(--mut)}
+.verdict .h{font-size:30px;font-weight:900;line-height:1.1}
+.verdict .stand{font-size:15px;font-weight:900;letter-spacing:1px;opacity:.85;margin-bottom:6px}
+.verdict .m{font-size:19px;font-weight:700;line-height:1.35;margin-top:10px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02);box-shadow:0 0 30px var(--bad)}}
+
+/* MODAL EDICIÓN */
+#edit{position:fixed;inset:0;background:var(--bg);z-index:100;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#edit.on{display:flex}
+#edit .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:var(--bw) solid var(--bd)}
+#edit .hd h2{font-size:20px;font-weight:900}
+#edit .bd{flex:1;overflow-y:auto;padding:12px 12px calc(30px + env(safe-area-inset-bottom))}
+.addBox{background:var(--bg2);border:var(--bw) solid var(--bd);border-radius:14px;padding:12px}
+#addCode{height:64px;font-size:34px}
+.provSel{display:flex;gap:8px;margin-top:10px}
+.provSel button{flex:1;height:52px;border-radius:12px;border:3px solid var(--bd);background:var(--bg3);font-weight:900;font-size:17px}
+.provSel button.on.ex{background:var(--amber);color:#000;border-color:#000}
+.provSel button.on.sl{background:var(--cyan);color:#000;border-color:#000}
+.provSel button.on.s{background:var(--blue);color:#fff}
+.provSel button.on.ns{background:#AA00FF;color:#fff}
+#editFilter{width:100%;height:52px;font-size:20px;font-weight:700;padding:0 14px;background:var(--bg2);color:var(--fg);border:3px solid var(--bd);border-radius:12px;outline:none;text-transform:uppercase}
+.er{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.er .cd{flex:1;font-size:24px;font-weight:900;letter-spacing:3px}
+.er button{height:48px;border-radius:10px;border:var(--bw) solid var(--bd);font-weight:900;font-size:14px;padding:0 10px}
+.er .pv.ex{background:var(--amber);color:#000;width:96px}
+.er .pv.sl{background:var(--cyan);color:#000;width:96px}
+.er .sc{background:var(--bg3);width:64px}
+.er .del{background:var(--bg3);color:var(--bad);width:48px;font-size:20px}
+.resetBtn{width:100%;margin-top:18px;background:transparent;border:3px solid var(--bad)!important;color:var(--bad)}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:900;font-size:16px;opacity:0;transition:.2s;z-index:200;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="brand">LEAL <span>OPS</span></div>
+  <button id="sunBtn" aria-label="Modo sol">☀️ SOL</button>
+</header>
+
+<main>
+  <!-- ========== TAB 1: COMBUSTIBLE ========== -->
+  <section class="tab on" id="t-fuel">
+    <div class="row">
+      <input id="fuelIn" class="bigin" maxlength="3" placeholder="IATA" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="search">
+      <button class="btn icon" id="gearBtn" aria-label="Editar lista" style="height:84px;flex-basis:64px;width:64px">⚙️</button>
+    </div>
+    <div class="chips" id="fuelChips"></div>
+    <div id="fuelRes"></div>
+    <div class="lbl" style="margin-top:22px">Lista vigente · 21SEP26 · <span id="fuelCount"></span></div>
+  </section>
+
+  <!-- ========== TAB 2: RETRASOS ========== -->
+  <section class="tab" id="t-delay">
+    <div id="rules">
+      <ol>
+        <li><b>Annotate</b> all delays in OMS.</li>
+        <li><b>Explain</b> all delays in SI remarks.</li>
+        <li><b>File GSR</b> for significant non-compliances with SOPs or incident/safety and/or security.</li>
+      </ol>
+    </div>
+    <input id="dlSearch" placeholder="Código o palabra (32, LID, fuel, PRM…)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div id="cats"></div>
+    <div class="cnt" id="dlCnt"></div>
+    <div id="dlList"></div>
+    <div class="lbl" style="text-align:center">Ryanair Delay Codes · Rev 1.7 · APR 24</div>
+  </section>
+
+  <!-- ========== TAB 3: PARKING ========== -->
+  <section class="tab" id="t-park">
+    <div class="lbl" style="margin-top:0">Stand / Parking</div>
+    <input id="pkStand" class="bigin" maxlength="2" placeholder="STAND" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done">
+    <div class="lbl">Procedencia</div>
+    <div class="schTog">
+      <button class="s" data-s="S">🇪🇺 SCHENGEN</button>
+      <button class="ns" data-s="NS">🛂 NO SCHENGEN</button>
+    </div>
+    <div class="lbl">o autodetectar por IATA</div>
+    <input id="pkIata" class="bigin" maxlength="3" placeholder="IATA" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    <div id="autoMsg"></div>
+    <div id="pkRes"></div>
+    <div class="lbl">Mapa esquemático · toca un stand</div>
+    <div id="mapWrap">
+      <svg id="map" viewBox="0 0 380 470" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>Procesador · Schengen</span>
+        <span><i style="background:var(--amber)"></i>35*/36* · solo Schengen</span>
+        <span><i style="background:#AA00FF"></i>Dique · No Schengen</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button class="on" data-t="t-fuel"><span class="ic">⛽</span>COMBUSTIBLE</button>
+  <button data-t="t-delay"><span class="ic">⏱️</span>RETRASOS</button>
+  <button data-t="t-park"><span class="ic">🅿️</span>PARKING</button>
+</nav>
+
+<!-- MODO EDICIÓN -->
+<div id="edit">
+  <div class="hd">
+    <h2>⚙️ Editar aeropuertos</h2>
+    <button class="btn" id="editClose">CERRAR ✕</button>
+  </div>
+  <div class="bd">
+    <div class="addBox">
+      <div class="lbl" style="margin-top:0">Añadir / cambiar aeropuerto</div>
+      <input id="addCode" class="bigin" maxlength="3" placeholder="IATA" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="provSel" id="addProv">
+        <button class="ex on" data-p="EXOLUM">EXOLUM</button>
+        <button class="sl" data-p="SLCA">SLCA</button>
+      </div>
+      <div class="provSel" id="addSch">
+        <button class="s" data-s="S">SCHENGEN</button>
+        <button class="ns" data-s="NS">NO SCHENGEN</button>
+        <button class="on" data-s="">AUTO</button>
+      </div>
+      <button class="btn pri" id="addBtn" style="width:100%;margin-top:10px">GUARDAR</button>
+    </div>
+    <div class="lbl">Lista actual (toca el proveedor para cambiarlo)</div>
+    <input id="editFilter" placeholder="Filtrar…" autocomplete="off" autocapitalize="characters">
+    <div id="editList"></div>
+    <button class="btn resetBtn" id="resetBtn">↺ RESTAURAR LISTA ORIGINAL 21SEP26</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+
+/* ===== STORAGE SEGURO ===== */
+var store={
+  get:function(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del:function(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('on')},1600)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ===== MODO SOL ===== */
+function applySun(on){
+  document.body.classList.toggle('sun',on);
+  $('sunBtn').textContent=on?'🌙 NOCHE':'☀️ SOL';
+  $('themeColor').setAttribute('content',on?'#ffffff':'#000000');
+}
+applySun(!!store.get('leal_sun'));
+$('sunBtn').onclick=function(){var on=!document.body.classList.contains('sun');applySun(on);store.set('leal_sun',on);buzz(15)};
+
+/* ===== NAVEGACIÓN ===== */
+function goTab(id){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.id===id)});
+  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===id)});
+  document.querySelector('main').scrollTop=0;
+  store.set('leal_tab',id);
+}
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){goTab(b.dataset.t);buzz(10)}});
+
+/* =====================================================
+   COMBUSTIBLE
+   ===================================================== */
+var DEF={
+  EXOLUM:"ABZ ACE AGA ARN BCN BFS BHX BLL BOH BRE BRS BRU BZG CIA DUS EXT FEZ FKB FMO FRA HAU HEL KIR KRK LBA LCJ LIS MAN MRS MXP NRN NWI PAD PED POZ RAK RZE SCN SEN STN TRF TSF TTU TXL VST VXO WRO",
+  SLCA:"BER BGY BHD BLQ BOD BRI BTS BUD BVA CGN CPH CRL CWL DUB EDI EIN EMA FCO FDH FMM GDN GLA GOT HAM HHN IBZ KLU KTW KUN LGW LNZ LPL LTN MAH MME MST NCL NOC NQY NUE NYO OPO ORK PIK PMI SCQ SDR SNN SOF SVQ SXF SZG TFN TLS TRN VIE VIT WAW WMI ZAG"
+};
+function defaults(){var o={};Object.keys(DEF).forEach(function(p){DEF[p].split(' ').forEach(function(c){o[c]=p})});return o}
+var fuel=store.get('leal_fuel')||defaults();
+function saveFuel(){store.set('leal_fuel',fuel)}
+
+/* ===== SCHENGEN (procedencia) ===== */
+var NS_SET=new Set(("ABZ BFS BHX BOH BRS EXT LBA MAN NWI SEN STN BHD CWL EDI EMA GLA LGW LPL LTN MME NCL NQY PIK LHR LCY SOU INV JER GCI IOM DSA HUY KOI LDY BLK "+
+ "DUB KIR NOC ORK SNN "+
+ "AGA FEZ RAK TTU CMN TNG NDR OUD RBA ESU OZZ "+
+ "ALG ORN CZL TLM TUN DJE MIR NBE CAI HRG SSH RMF "+
+ "TLV IST SAW AYT ADB DLM BJV ESB AMM "+
+ "LCA PFO "+
+ "BEG TIA TGD TIV SKP OHD SJJ TZL BNX KIV KBP LWO TBS KUT EVN "+
+ "JFK EWR BOS ORD MIA YUL YYZ DXB DOH AUH").split(' '));
+var S_SET=new Set(("ACE ARN BCN BLL BRE BRU BZG CIA DUS FKB FMO FRA HAU HEL KRK LCJ LIS MRS MXP NRN PAD PED POZ RZE SCN TRF TSF TXL VST VXO WRO "+
+ "BER BGY BLQ BOD BRI BTS BUD BVA CGN CPH CRL EIN FCO FDH FMM GDN GOT HAM HHN IBZ KLU KTW KUN LNZ MAH MST NUE NYO OPO PMI SCQ SDR SOF SVQ SXF SZG TFN TLS TRN VIE VIT WAW WMI ZAG "+
+ "MAD AGP VLC BIO OVD LPA TFS FUE VGO XRY GRX SPC REU LEI ZAZ SLM "+
+ "CDG ORY LYS NTE NCE LIL BES BIQ MPL CCF PUF RDZ PIS LDE "+
+ "AMS RTM GRQ LUX ZRH GVA BSL MLH "+
+ "LIN VCE PSA NAP CTA PMO CAG BDS SUF AHO OLB PSR TPS VRN GOA "+
+ "OSL BGO TRD SVG AES MMX AAL AAR "+
+ "PRG KSC VNO RIX TLL MLA LJU SPU DBV ZAD PUY OSI RJK "+
+ "ATH SKG HER CHQ RHO CFU KGS JTR JMK ZTH "+
+ "OTP CLJ TSR IAS SBZ VAR BOJ KEF FAO FNC PDL LDZ SZZ IEG").split(' '));
+var customSch=store.get('leal_sch')||{};
+function getSch(c){if(customSch[c])return customSch[c];if(NS_SET.has(c))return 'NS';if(S_SET.has(c))return 'S';return null}
+
+function clean(v){return (v||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)}
+
+var fuelIn=$('fuelIn');
+function renderFuel(){
+  var q=clean(fuelIn.value);
+  if(fuelIn.value!==q)fuelIn.value=q;
+  var chips=$('fuelChips'),res=$('fuelRes');
+  $('fuelCount').textContent=Object.keys(fuel).length+' aeropuertos';
+  chips.innerHTML='';res.innerHTML='';
+  if(!q){return}
+  if(q.length<3){
+    var m=Object.keys(fuel).filter(function(c){return c.indexOf(q)===0}).sort().slice(0,24);
+    if(!m.length){chips.innerHTML='<div class="empty">Sin coincidencias</div>';return}
+    m.forEach(function(c){
+      var b=document.createElement('button');
+      b.className='chip '+(fuel[c]==='EXOLUM'?'ex':'sl');b.textContent=c;
+      b.onclick=function(){fuelIn.value=c;renderFuel();fuelIn.blur();buzz(10)};
+      chips.appendChild(b);
+    });
+    return;
+  }
+  var p=fuel[q],sch=getSch(q);
+  var schTxt=sch==='S'?'🇪🇺 SCHENGEN':sch==='NS'?'🛂 NO SCHENGEN':'❔ SCHENGEN DESCONOCIDO';
+  if(p){
+    res.innerHTML='<div class="prov '+(p==='EXOLUM'?'ex':'sl')+'"><div class="code">'+q+'</div><div class="name">'+p+'</div><div class="sub">'+(p==='EXOLUM'?'⛽ PROVEEDOR EXOLUM':'⛽ PROVEEDOR SLCA')+'</div><span class="schtag">'+schTxt+'</span></div>';
+    buzz(25);
+  }else{
+    res.innerHTML='<div class="prov no"><div class="code">'+q+'</div><div class="name" style="font-size:40px">NO EN LISTA</div><div class="sub">Consultar con coordinación · ⚙️ para añadir</div><span class="schtag">'+schTxt+'</span></div>';
+    buzz([30,60,30]);
+  }
+  var b=document.createElement('button');
+  b.className='btn pri toPark';b.textContent='🅿️ PASAR A PARKING · ¿SCHENGEN?';
+  b.onclick=function(){sendToPark(q)};
+  res.appendChild(b);
+}
+fuelIn.addEventListener('input',renderFuel);
+fuelIn.addEventListener('focus',function(){if(fuelIn.value.length===3)fuelIn.select()});
+fuelIn.addEventListener('keydown',function(e){if(e.key==='Enter')fuelIn.blur()});
+
+/* ===== MODO EDICIÓN ===== */
+var addProv='EXOLUM',addSch='';
+function openEdit(){$('edit').classList.add('on');$('editFilter').value='';renderEdit()}
+function closeEdit(){$('edit').classList.remove('on');renderFuel()}
+$('gearBtn').onclick=openEdit;
+$('editClose').onclick=closeEdit;
+document.querySelectorAll('#addProv button').forEach(function(b){b.onclick=function(){addProv=b.dataset.p;document.querySelectorAll('#addProv button').forEach(function(x){x.classList.toggle('on',x===b)})}});
+document.querySelectorAll('#addSch button').forEach(function(b){b.onclick=function(){addSch=b.dataset.s;document.querySelectorAll('#addSch button').forEach(function(x){x.classList.toggle('on',x===b)})}});
+$('addCode').addEventListener('input',function(){this.value=clean(this.value);var c=this.value;if(c.length===3&&fuel[c]){addProv=fuel[c];document.querySelectorAll('#addProv button').forEach(function(x){x.classList.toggle('on',x.dataset.p===addProv)})}});
+$('addBtn').onclick=function(){
+  var c=clean($('addCode').value);
+  if(c.length!==3){toast('Código IATA de 3 letras');buzz([40,40,40]);return}
+  var existed=!!fuel[c];
+  fuel[c]=addProv;saveFuel();
+  if(addSch){customSch[c]=addSch}else{delete customSch[c]}
+  store.set('leal_sch',customSch);
+  $('addCode').value='';toast((existed?'Actualizado ':'Añadido ')+c+' → '+addProv);buzz(20);renderEdit();
+};
+$('editFilter').addEventListener('input',function(){this.value=clean(this.value);renderEdit()});
+function renderEdit(){
+  var f=clean($('editFilter').value),list=$('editList');list.innerHTML='';
+  var codes=Object.keys(fuel).sort().filter(function(c){return !f||c.indexOf(f)===0});
+  if(!codes.length){list.innerHTML='<div class="empty">Nada que mostrar</div>';return}
+  var frag=document.createDocumentFragment();
+  codes.forEach(function(c){
+    var r=document.createElement('div');r.className='er';
+    var s=getSch(c);
+    r.innerHTML='<div class="cd">'+c+'</div><button class="pv '+(fuel[c]==='EXOLUM'?'ex':'sl')+'">'+fuel[c]+'</button><button class="sc">'+(s==='S'?'S':s==='NS'?'NS':'?')+(customSch[c]?'•':'')+'</button><button class="del">✕</button>';
+    r.querySelector('.pv').onclick=function(){fuel[c]=fuel[c]==='EXOLUM'?'SLCA':'EXOLUM';saveFuel();renderEdit();buzz(10)};
+    r.querySelector('.sc').onclick=function(){var cur=customSch[c];if(!cur)customSch[c]='S';else if(cur==='S')customSch[c]='NS';else delete customSch[c];store.set('leal_sch',customSch);renderEdit();buzz(10)};
+    r.querySelector('.del').onclick=function(){if(confirm('¿Borrar '+c+'?')){delete fuel[c];saveFuel();renderEdit();toast(c+' borrado')}};
+    frag.appendChild(r);
+  });
+  list.appendChild(frag);
+}
+$('resetBtn').onclick=function(){
+  if(confirm('¿Restaurar la lista oficial 21SEP26? Se perderán tus cambios.')){
+    fuel=defaults();saveFuel();customSch={};store.del('leal_sch');renderEdit();toast('Lista original restaurada');buzz(30);
+  }
+};
+
+/* =====================================================
+   RETRASOS IATA
+   ===================================================== */
+var CATS=[
+ {k:'PAX',n:'PASSENGER HANDLING'},{k:'CARGO',n:'CARGO'},{k:'RAMPA',n:'AIRCRAFT & RAMP HANDLING'},
+ {k:'TÉCNICO',n:'TECHNICAL & AIRCRAFT EQUIPMENT'},{k:'DAÑOS',n:'DAMAGE TO AIRCRAFT'},
+ {k:'EDP',n:'EDP / AUTOMATED EQUIPMENT FAILURE'},{k:'OPS/CREW',n:'FLIGHT OPERATIONS & CREWING'},
+ {k:'METEO',n:'WEATHER'},{k:'ATFM',n:'AIR TRAFFIC FLOW MANAGEMENT RESTRICTIONS (ATFM)'},
+ {k:'AEROPUERTO',n:'AIRPORT & GOVERNMENT AUTHORITIES'},{k:'REACCIONARIO',n:'REACTIONARY'}
+];
+var DL=[
+ [12,'PAX','CHECK-IN','Congestion in check-in area / Check-in not completed by flight closure time / Check-in error.'],
+ [15,'PAX','BOARDING','Gate closed after STD/ETD-15 or boarding error (i.e. wrong TOB) incl booking issue / gate system fail.'],
+ [19,'PAX','PRM','Late/slow PRM disembarkation or boarding.'],
+ [21,'CARGO','CARGO/AOG SPARES','Late cargo / missing or incorrect documentation e.g. missing NOTOC / inadequate packing or labelling.'],
+ [31,'RAMPA','LID/LOADSHEET','Late delivery of LID (after STD-8) / Loadsheet / Loadsheet error.'],
+ [32,'RAMPA','RAMP HANDLING','Lack of ramp staff / missing equipment or breakdown (e.g. belt loader, pushback truck, ASU) / late bags.'],
+ [35,'RAMPA','CLEANING','Aircraft cleaning services (i.e. late potable water servicing / cleaning due to sick passenger).'],
+ [36,'RAMPA','REFUELLING','Late start of refuelling / Refuelling finishes after STD-5 / Wrong fuel quantity delivered.'],
+ [37,'RAMPA','CATERING','Late catering or additional catering requirements.'],
+ [41,'TÉCNICO','TECH AIRCRAFT','Aircraft technical issue including items covered by MEL.'],
+ [42,'TÉCNICO','SCHEDULED MAINTENANCE','Late release from maintenance.'],
+ [46,'TÉCNICO','AIRCRAFT CHANGE','For technical reasons (e.g. a prolonged technical delay) & Scheduled ACFT changes during FDP (max 10mins).'],
+ [51,'DAÑOS','DAMAGE DURING FLIGHT OPS','Bird strike / Lightning strike (only on day of lightning strike) / Turbulence / Heavy or Overweight landing / Collision during taxiing.'],
+ [52,'DAÑOS','DAMAGE DURING GROUND OPS','Collisions (not during taxiing) / Damage loading or offloading / Contamination / Towing / Extreme weather.'],
+ [57,'EDP','FLIGHT PLANS','Failure of automated flight plan systems / late flight plan.'],
+ [62,'OPS/CREW','OPERATIONAL REQUIREMENTS','Late alteration to fuel / payload, Pilot EFB failure, Weight changes, RFS. GOPS: do NOT use for ASU procedures.'],
+ [63,'OPS/CREW','FLIGHT DECK','Late flight deck crew / Long pre-flight briefing / Late completion of flight deck crew checks / Captain special request.'],
+ [68,'OPS/CREW','CABIN CREW','Late cabin crew / Slow accommodation of pax (gate closed STD-15, but last pax on board after STD-5), offloading cabin bags, >3min LOFO, >15min cabin release on First Wave.'],
+ [75,'METEO','DE-ICING OF AIRCRAFT','Removal of ice and/or snow (excludes lack of or breakdown of equipment). Deicing truck on stand after STD-5. Queue for deicing pad.'],
+ [76,'METEO','REMOVAL OF SNOW / ICE / WATER','Runway and/or taxiway conditions.'],
+ [77,'METEO','ADVERSE WEATHER CONDITIONS','High winds / Heavy rain / Thunderstorms / Blizzards / Monsoons / etc. that impact ground handling or airport operations.'],
+ [80,'ATFM','SELF-MANOEUVRING STAND','NOT FOR GOPS USE, Pilots only: Maximum 4 mins for 737NG or A320, maximum 6 mins for 737-8200 dispatch.'],
+ [81,'ATFM','ATC SLOT','ATC slot when aircraft doors are closed STD-5.'],
+ [85,'AEROPUERTO','SECURITY','Offloading bags of NO SHOW pax / Queues at Security Control / Offloading of disruptive pax / Voluntary offload / Captain req security check.'],
+ [86,'AEROPUERTO','IMMIGRATION','Late Passport Control / Deportee or Inadmissible passenger(s) / Health Checks.'],
+ [87,'AEROPUERTO','AIRPORT FACILITIES','Any Airport facilities not working properly (i.e. Boarding Gate failure / Airport blackout / airbridge late / failure).'],
+ [89,'AEROPUERTO','RESTRICTIONS AT AIRPORTS OF DEPARTURE WITH / WITHOUT ATFM RESTRICTIONS','Including Air Traffic Services / Start-up and Pushback / Airport and/or runway closed due to obstruction / Industrial action / Staff shortage / Political unrest / Noise abatement / Night curfew / Special flights / etc.'],
+ [93,'REACCIONARIO','LATE ARRIVAL (INCOMING ACFT)','Late arrival of aircraft from another flight or previous sector (when arriving late, aim for 25 minute turnaround).'],
+ [96,'REACCIONARIO','OPERATIONS CONTROL','Re-routing / Diversion / Consolidation / Aircraft change for reasons other than technical / Awaiting entire crew / Crew change (early duty to late duty, max 10mins). NOTE: Not for routine aircraft changes scheduled/planned by OPS CONTROL (see DL46 guidance).']
+];
+var WARN={80:1};
+var catName={};CATS.forEach(function(c){catName[c.k]=c.n});
+var curCat='ALL';
+var catsEl=$('cats');
+[{k:'ALL',n:'TODOS'}].concat(CATS).forEach(function(c){
+  var b=document.createElement('button');b.textContent=c.k==='ALL'?'TODOS':c.k;b.dataset.k=c.k;
+  if(c.k==='ALL')b.classList.add('on');
+  b.onclick=function(){curCat=c.k;catsEl.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});renderDL();buzz(8)};
+  catsEl.appendChild(b);
+});
+function esc(s){return s.replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+function renderDL(){
+  var q=$('dlSearch').value.trim().toLowerCase(),list=$('dlList');list.innerHTML='';
+  var isNum=/^\d+$/.test(q);
+  var r=DL.filter(function(d){
+    if(curCat!=='ALL'&&d[1]!==curCat)return false;
+    if(!q)return true;
+    if(isNum)return String(d[0]).indexOf(q)===0;
+    var hay=(d[0]+' '+d[2]+' '+d[3]+' '+catName[d[1]]+' '+d[1]).toLowerCase();
+    return q.split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
+  });
+  $('dlCnt').textContent=r.length+' código'+(r.length===1?'':'s');
+  if(!r.length){list.innerHTML='<div class="empty">Sin resultados</div>';return}
+  var frag=document.createDocumentFragment();
+  r.forEach(function(d){
+    var el=document.createElement('div');el.className='dl';
+    el.innerHTML='<button class="n'+(WARN[d[0]]?' warn':'')+'">'+d[0]+'</button><div><div class="c">'+esc(catName[d[1]])+'</div><div class="t">'+esc(d[2])+'</div><div class="d">'+esc(d[3])+'</div></div>';
+    el.querySelector('.n').onclick=function(){
+      var t='DL'+d[0];
+      try{navigator.clipboard.writeText(t).then(function(){toast('Copiado '+t)},function(){toast(t)})}catch(e){toast(t)}
+      buzz(15);
+    };
+    frag.appendChild(el);
+  });
+  list.appendChild(frag);
+}
+$('dlSearch').addEventListener('input',renderDL);
+$('dlSearch').addEventListener('keydown',function(e){if(e.key==='Enter')this.blur()});
+
+/* =====================================================
+   PARKING / MAPA
+   ===================================================== */
+var PROC=[49,47,45,43,41,39,37];
+var X3536=[35,36];
+var DIQ=[33,31,29,27,25,23,19];
+var STAR={37:1,36:1,35:1,25:1,19:1};
+var HASH={43:1,41:1,31:1,29:1};
+function sfx(n){return n+(STAR[n]?'*':'')+(HASH[n]?'#':'')}
+
+var pk={stand:null,sch:null};
+
+/* Construir mapa en L */
+(function buildMap(){
+  var svg=$('map'),ns='http://www.w3.org/2000/svg';
+  function el(t,a,txt){var e=document.createElementNS(ns,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+  // Edificios: procesador (horizontal arriba) + dique (vertical derecha)
+  svg.appendChild(el('rect',{class:'bld',x:6,y:6,width:368,height:40,rx:6}));
+  svg.appendChild(el('text',{class:'bldT',x:150,y:31,'text-anchor':'middle'},'PROCESADOR'));
+  svg.appendChild(el('rect',{class:'bld',x:330,y:6,width:44,height:458,rx:6}));
+  svg.appendChild(el('text',{class:'bldT',x:357,y:280,'text-anchor':'middle',transform:'rotate(90 352 280)'},'DIQUE'));
+  svg.appendChild(el('text',{class:'apr',x:140,y:300,'text-anchor':'middle'},'PLATAFORMA'));
+  svg.appendChild(el('text',{class:'apr',x:140,y:318,'text-anchor':'middle',style:'font-size:9px;letter-spacing:2px'},'(esquemático · no a escala)'));
+  function stand(n,x,y,w,h,zone){
+    var g=el('g',{class:'st '+zone,'data-n':n,style:'cursor:pointer'});
+    g.appendChild(el('rect',{x:x,y:y,width:w,height:h,rx:5}));
+    g.appendChild(el('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle'},sfx(n)));
+    g.addEventListener('click',function(){setStand(n,true)});
+    svg.appendChild(g);
+  }
+  // Procesador: 49..37 + 36 a lo largo del borde superior
+  PROC.concat([36]).forEach(function(n,i){stand(n,8+i*40,54,36,52,n===36?'zx':'zp')});
+  // Esquina + dique: 35 y luego 33..19 a lo largo del borde izquierdo del dique
+  [35].concat(DIQ).forEach(function(n,i){stand(n,268,120+i*43,56,37,n===35?'zx':'zd')});
+})();
+
+function setStand(n,fromMap){
+  pk.stand=n;
+  if(fromMap){$('pkStand').value=String(n);buzz(12)}
+  document.querySelectorAll('#map .st').forEach(function(g){g.classList.toggle('sel',+g.dataset.n===n)});
+  renderPark();
+}
+function setSch(s){
+  pk.sch=s;
+  document.querySelectorAll('.schTog button').forEach(function(b){b.classList.toggle('on',b.dataset.s===s)});
+  renderPark();
+}
+document.querySelectorAll('.schTog button').forEach(function(b){b.onclick=function(){$('autoMsg').textContent='';setSch(b.dataset.s);buzz(12)}});
+
+$('pkStand').addEventListener('input',function(){
+  var v=this.value.replace(/\D/g,'').slice(0,2);this.value=v;
+  var n=v?parseInt(v,10):null;
+  pk.stand=n;
+  document.querySelectorAll('#map .st').forEach(function(g){g.classList.toggle('sel',+g.dataset.n===n)});
+  renderPark();
+  if(v.length===2)this.blur();
+});
+$('pkIata').addEventListener('input',function(){
+  var c=clean(this.value);this.value=c;autoDetect(c);
+  if(c.length===3)this.blur();
+});
+function autoDetect(c){
+  var m=$('autoMsg');
+  if(c.length<3){m.textContent='';return}
+  var s=getSch(c);
+  if(s){
+    setSch(s);
+    m.innerHTML='✅ '+c+' → <b>'+(s==='S'?'SCHENGEN':'NO SCHENGEN')+'</b> (auto)';
+  }else{
+    m.innerHTML='❔ '+c+' desconocido · elige Schengen / No Schengen a mano';
+    buzz([30,50,30]);
+  }
+}
+function sendToPark(code){
+  $('pkIata').value=code;autoDetect(code);goTab('t-park');
+  setTimeout(function(){$('pkStand').focus()},150);
+}
+
+function renderPark(){
+  var out=$('pkRes'),n=pk.stand,s=pk.sch;
+  var html='';
+  if(n==null){out.innerHTML='';return}
+  var known=PROC.indexOf(n)>-1||X3536.indexOf(n)>-1||DIQ.indexOf(n)>-1;
+  var badges='';
+  if(STAR[n])badges+='<span class="badge y">SOLO PASARELA (*)</span>';
+  if(HASH[n])badges+='<span class="badge b">SIN RESTRICCIONES DE WIWO (#)</span>';
+  if(badges)html+='<div class="badges">'+badges+'</div>';
+  var stLbl='STAND '+sfx(n);
+  if(!known){
+    html+='<div class="verdict info"><div class="stand">'+stLbl+'</div><div class="h">Stand no contemplado</div><div class="m">Válidos: Procesador 49, 47, 45, 43#, 41#, 39, 37* · 36*, 35* · Dique 33, 31#, 29#, 27, 25*, 23, 19*.</div></div>';
+    out.innerHTML=html;return;
+  }
+  var zone=PROC.indexOf(n)>-1?'PROC':X3536.indexOf(n)>-1?'X':'DIQ';
+  var zoneLbl=zone==='PROC'?'ZONA PROCESADOR':zone==='X'?'STANDS 35* / 36*':'ZONA DIQUE';
+  if(!s){
+    html+='<div class="verdict info"><div class="stand">'+stLbl+' · '+zoneLbl+'</div><div class="h">Indica procedencia</div><div class="m">Selecciona SCHENGEN / NO SCHENGEN o escribe el IATA de origen.</div></div>';
+    out.innerHTML=html;return;
+  }
+  var ok,h,m;
+  if(zone==='PROC'){
+    if(s==='S'){ok=true;h='✅ CORRECTO · SCHENGEN';m='DESEMBARQUE SIEMPRE POR PUERTA AUTOMÁTICA 24H. Pasajeros acceden al colector del procesador de Planta 1 hacia el norte.'}
+    else{ok=false;h='⛔ ¡ESPACIO NO CORRESPONDE!';m='Vuelo NO SCHENGEN en Procesador: DESEMBARQUE CON JARDINERAS.'}
+  }else if(zone==='X'){
+    if(s==='S'){ok=true;h='✅ CORRECTO · SCHENGEN';m='Desembarque normal (Solo pasarela).'}
+    else{ok=false;h='⛔ ¡STAND NO PERMITIDO!';m='35* y 36* son SOLAMENTE para vuelos procedencia SCHENGEN (requiere jardineras o cambio).'}
+  }else{
+    if(s==='NS'){ok=true;h='✅ CORRECTO · NO SCHENGEN';m='DESEMBARQUE SIEMPRE POR PUERTA AUTOMÁTICA 24H. Pasajeros acceden al colector de llegadas de Planta 1 hacia el control de pasaportes (esquina dique/procesador Planta 1).'}
+    else{ok=false;h='⛔ ¡ESPACIO NO CORRESPONDE!';m='Vuelo SCHENGEN en Dique: DESEMBARQUE CON JARDINERAS.'}
+  }
+  html+='<div class="verdict '+(ok?'ok':'bad')+'"><div class="stand">'+stLbl+' · '+zoneLbl+' · '+(s==='S'?'SCHENGEN':'NO SCHENGEN')+'</div><div class="h">'+h+'</div><div class="m">'+m+'</div></div>';
+  out.innerHTML=html;
+  if(ok)buzz(30);else buzz([200,100,200,100,200]);
+}
+
+/* ===== INIT ===== */
+renderFuel();renderDL();
+var lastTab=store.get('leal_tab');if(lastTab&&$(lastTab))goTab(lastTab);
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+})();
+</script>
+</body>
+</html>
