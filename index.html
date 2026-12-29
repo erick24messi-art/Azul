@@ -335,6 +335,7 @@ body.sun #disc h2{color:#000}
 
   <!-- ========== TAB 4: MIS VUELOS ========== -->
   <section class="tab" id="t-flights">
+    <button class="btn" id="fr24Alc" style="width:100%;margin-bottom:12px;height:60px;font-size:18px">📡 LLEGADAS ALC · FLIGHTRADAR24</button>
     <div class="fForm fl">
       <div class="lbl" style="margin-top:0" id="fFormTitle">Añadir vuelo</div>
       <div class="fGrid">
@@ -754,6 +755,14 @@ function renderPark(){
    MIS VUELOS DEL DÍA
    ===================================================== */
 var flights=store.get('leal_flights')||[];
+function frNum(fr){return (fr||'').toUpperCase().replace(/^FR/,'').replace(/[^0-9A-Z]/g,'')}
+function openExt(url){
+  if(!navigator.onLine){toast('Sin conexión · necesitas internet');buzz([40,40,40]);return}
+  buzz(10);
+  var w=window.open(url,'_blank','noopener');
+  if(!w)location.href=url;
+}
+$('fr24Alc').onclick=function(){openExt('https://www.flightradar24.com/data/airports/alc/arrivals')};
 var editId=null;
 function saveFlights(){store.set('leal_flights',flights)}
 function provHint(){
@@ -800,13 +809,14 @@ function renderFlights(){
       '<div class="mid"><div><span class="dst">'+(f.dest||'---')+'</span>'+(f.fr?'<span class="fr">FR'+esc(f.fr)+'</span>':'')+'</div>'+
       (tags?'<div class="tags">'+tags+'</div>':'')+
       (f.notes?'<div class="nt">'+esc(f.notes)+'</div>':'')+'</div>'+
-      '<div class="acts"><button class="e" aria-label="Editar">✏️</button>'+(f.dest?'<button class="p" aria-label="Parking">🅿️</button>':'')+'<button class="x" aria-label="Borrar">✕</button></div>';
+      '<div class="acts"><button class="e" aria-label="Editar">✏️</button>'+(frNum(f.fr)?'<button class="r" aria-label="Flightradar24">📡</button>':'')+(f.dest?'<button class="p" aria-label="Parking">🅿️</button>':'')+'<button class="x" aria-label="Borrar">✕</button></div>';
     el.querySelector('.e').onclick=function(){
       editId=f.id;$('fDest').value=f.dest;$('fTime').value=f.time;$('fFr').value=f.fr;$('fNotes').value=f.notes;provHint();
       $('fSave').textContent='💾 ACTUALIZAR';$('fCancel').style.display='block';$('fFormTitle').textContent='Editando vuelo';
       document.querySelector('main').scrollTop=0;buzz(10);
     };
     var pb=el.querySelector('.p');if(pb)pb.onclick=function(){sendToPark(f.dest)};
+    var rb=el.querySelector('.r');if(rb)rb.onclick=function(){openExt('https://www.flightradar24.com/data/flights/fr'+frNum(f.fr).toLowerCase())};
     el.querySelector('.x').onclick=function(){if(confirm('¿Borrar '+(f.fr?'FR'+f.fr:f.dest)+'?')){flights=flights.filter(function(x){return x.id!==f.id});saveFlights();renderFlights()}};
     frag.appendChild(el);
   });
