@@ -297,13 +297,21 @@ body.sun #disc h2{color:#000}
   <!-- ========== TAB 2: RETRASOS ========== -->
   <section class="tab" id="t-delay">
     <div id="rules">
-      <ol>
+      <ol id="rulesEN" style="display:none">
         <li><b>Annotate</b> all delays in OMS.</li>
         <li><b>Explain</b> all delays in SI remarks.</li>
         <li><b>File GSR</b> for significant non-compliances with SOPs or incident/safety and/or security.</li>
       </ol>
+      <ol id="rulesES">
+        <li><b>Anotar</b> todos los retrasos en OMS.</li>
+        <li><b>Explicar</b> todos los retrasos en SI remarks.</li>
+        <li><b>Presentar GSR</b> por incumplimientos significativos de SOPs o incidentes de safety y/o security.</li>
+      </ol>
     </div>
-    <input id="dlSearch" placeholder="Código o palabra (32, LID, fuel, PRM…)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <div class="row" style="margin-top:12px">
+      <input id="dlSearch" style="margin-top:0;flex:1;min-width:0" placeholder="Código o palabra (32, LID, fuel…)" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button class="btn" id="dlLang" style="height:60px;flex:0 0 76px;font-size:18px">ES</button>
+    </div>
     <div id="cats"></div>
     <div class="cnt" id="dlCnt"></div>
     <div id="dlList"></div>
@@ -319,7 +327,7 @@ body.sun #disc h2{color:#000}
       <button class="s" data-s="S">🇪🇺 SCHENGEN</button>
       <button class="ns" data-s="NS">🛂 NO SCHENGEN</button>
     </div>
-    <div class="lbl">o autodetectar por IATA</div>
+    <div class="lbl">o autodetectar por IATA de procedencia (de dónde llega)</div>
     <input id="pkIata" class="bigin" maxlength="3" placeholder="IATA" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
     <div id="autoMsg"></div>
     <div id="pkRes"></div>
@@ -350,6 +358,12 @@ body.sun #disc h2{color:#000}
         </div>
       </div>
       <div id="fProvHint"></div>
+      <div class="lbl">Procedencia (de dónde llega) · decide Schengen</div>
+      <div class="row">
+        <input id="fOrig" class="fin" style="flex:1;min-width:0" maxlength="3" placeholder="IATA" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn" id="fOrigSame" style="height:60px;flex:0 0 auto;font-size:15px">= DESTINO</button>
+      </div>
+      <div id="fOrigHint" style="font-size:14px;font-weight:800;margin-top:6px;min-height:18px"></div>
       <div class="lbl">Nº de vuelo</div>
       <div class="fGrid">
         <div style="flex:0 0 96px"><input id="fPre" class="fin" maxlength="3" value="FR" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="Prefijo aerolínea"></div>
@@ -359,8 +373,11 @@ body.sun #disc h2{color:#000}
         <button data-p="FR" class="on">FR</button>
         <button data-p="SP">SP</button>
       </div>
+      <div class="lbl">Parking / Stand</div>
+      <input id="fStand" class="fin" maxlength="2" placeholder="STAND" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+      <div id="fStandHint" style="margin-top:8px"></div>
       <div class="lbl">Comentarios</div>
-      <textarea id="fNotes" placeholder="PRM, bodega, stand, cambios…"></textarea>
+      <textarea id="fNotes" placeholder="RUSH, COMAT, COMAIL…"></textarea>
       <div class="row" style="margin-top:10px">
         <button class="btn pri" id="fSave" style="flex:1">➕ GUARDAR VUELO</button>
         <button class="btn" id="fCancel" style="display:none">CANCELAR</button>
@@ -516,7 +533,7 @@ function renderFuel(){
     buzz([30,60,30]);
   }
   var b=document.createElement('button');
-  b.className='btn pri toPark';b.textContent='🅿️ PASAR A PARKING · ¿SCHENGEN?';
+  b.className='btn pri toPark';b.textContent='🅿️ PARKING · SI LLEGA DESDE AQUÍ';
   b.onclick=function(){sendToPark(q)};
   res.appendChild(b);
 }
@@ -607,6 +624,47 @@ var DL=[
  [96,'REACCIONARIO','OPERATIONS CONTROL','Re-routing / Diversion / Consolidation / Aircraft change for reasons other than technical / Awaiting entire crew / Crew change (early duty to late duty, max 10mins). NOTE: Not for routine aircraft changes scheduled/planned by OPS CONTROL (see DL46 guidance).']
 ];
 var WARN={80:1};
+/* Versión en español (traducción Rev 1.7) */
+var CAT_ES={'PAX':'ATENCIÓN AL PASAJERO','CARGO':'CARGA','RAMPA':'OPERACIONES EN AERONAVE Y RAMPA','TÉCNICO':'EQUIPO TÉCNICO Y DE LA AERONAVE','DAÑOS':'DAÑOS A LA AERONAVE','EDP':'FALLO DE EDP / EQUIPO AUTOMATIZADO','OPS/CREW':'OPERACIONES DE VUELO Y TRIPULACIÓN','METEO':'METEOROLOGÍA','ATFM':'RESTRICCIONES DE FLUJO DE TRÁNSITO AÉREO (ATFM)','AEROPUERTO':'AEROPUERTO Y AUTORIDADES GUBERNAMENTALES','REACCIONARIO':'REACCIONARIOS'};
+var ES={
+ 12:['FACTURACIÓN (CHECK-IN)','Congestión en la zona de facturación / Facturación no completada a la hora de cierre del vuelo / Error de facturación.'],
+ 15:['EMBARQUE (BOARDING)','Puerta cerrada después de STD/ETD-15 o error de embarque (p. ej., TOB incorrecto), incluido problema de reserva o fallo del sistema de puerta.'],
+ 19:['PRM','Desembarque o embarque de PRM tardío o lento.'],
+ 21:['CARGA / REPUESTOS AOG','Carga tardía / documentación ausente o incorrecta, p. ej., falta de NOTOC / embalaje o etiquetado inadecuados.'],
+ 31:['LÍMITE / HOJA DE CARGA (LID / LOADSHEET)','Entrega tardía de LID (después de STD-8) / Hoja de carga / Error en la hoja de carga.'],
+ 32:['ASISTENCIA EN RAMPA (RAMP HANDLING)','Falta de personal de rampa / equipo faltante o averiado (p. ej., cinta transportadora, tractor de retroceso, ASU) / equipajes tardíos.'],
+ 35:['LIMPIEZA','Servicios de limpieza de la aeronave (p. ej., servicio tardío de agua potable / limpieza por pasajero enfermo).'],
+ 36:['REPOSTAJE','Inicio tardío del repostaje / Repostaje finalizado después de STD-5 / Cantidad de combustible suministrada incorrecta.'],
+ 37:['CATERING','Catering tardío o requisitos adicionales de catering.'],
+ 41:['ASPECTOS TÉCNICOS DE LA AERONAVE','Problema técnico de la aeronave, incluidos elementos cubiertos por la MEL.'],
+ 42:['MANTENIMIENTO PROGRAMADO','Liberación tardía de mantenimiento.'],
+ 46:['CAMBIO DE AERONAVE','Por motivos técnicos (p. ej., retraso técnico prolongado) y cambios programados de ACFT durante el FDP (máx. 10 min).'],
+ 51:['DAÑOS DURANTE OPERACIONES DE VUELO','Impacto de ave / Rayo (solo el día del impacto) / Turbulencia / Aterrizaje duro o con sobrepeso / Colisión durante el rodaje.'],
+ 52:['DAÑOS DURANTE OPERACIONES EN TIERRA','Colisiones (no durante el rodaje) / Daños al cargar o descargar / Contaminación / Remolque / Meteorología extrema.'],
+ 57:['PLANES DE VUELO','Fallo de los sistemas automatizados de planes de vuelo / Plan de vuelo tardío.'],
+ 62:['REQUISITOS OPERATIVOS','Alteración tardía de combustible / carga de pago, fallo de EFB del piloto, cambios de peso, RFS, GOPS: NO usar para procedimientos de ASU.'],
+ 63:['TRIPULACIÓN TÉCNICA','Tripulación técnica tardía / Briefing previo al vuelo largo / Finalización tardía de las comprobaciones de la tripulación técnica / Petición especial del comandante.'],
+ 68:['TRIPULACIÓN DE CABINA','Tripulación de cabina tardía / Acomodación lenta de pasajeros (puerta cerrada STD-15, pero último pasajero a bordo después de STD-5), descarga de bolsas de cabina, LOFO > 3 min, liberación de cabina > 15 min en la primera oleada.'],
+ 75:['DESHIELO DE LA AERONAVE','Eliminación de hielo y/o nieve (excluye falta o avería de equipo). Camión de deshielo en posición después de STD-5. Cola para la plataforma de deshielo.'],
+ 76:['RETIRADA DE NIEVE / HIELO / AGUA','Condiciones de pista y/o calle de rodaje.'],
+ 77:['CONDICIONES METEOROLÓGICAS ADVERSAS','Vientos fuertes / Lluvia intensa / Tormentas eléctricas / Ventiscas / Monzones / etc., que afecten a la asistencia en tierra o a las operaciones aeroportuarias.'],
+ 80:['PUESTO DE AUTOMANIOBRA','NO para GOPS, solo pilotos: máximo 4 min para 737NG o A320, máximo 6 min para despacho de 737-8200.'],
+ 81:['TURNO ATC (SLOT)','Turno ATC cuando las puertas de la aeronave están cerradas en STD-5.'],
+ 85:['SEGURIDAD (PROTECCIÓN)','Descarga de equipajes de pasajeros NO PRESENTADOS / Colas en el control de seguridad / Descarga de pasajero disruptivo / Descarga voluntaria / Control de seguridad solicitado por el comandante.'],
+ 86:['INMIGRACIÓN','Control de pasaportes tardío / Pasajero(s) deportado(s) o inadmisible(s) / Controles sanitarios.'],
+ 87:['INSTALACIONES AEROPORTUARIAS','Cualquier instalación aeroportuaria que no funcione correctamente (p. ej., fallo de puerta de embarque / apagón en el aeropuerto / pasarela tardía o averiada).'],
+ 89:['RESTRICCIONES EN AEROPUERTOS DE SALIDA CON / SIN RESTRICCIONES ATFM','Incluidos servicios de tránsito aéreo / Puesta en marcha y retroceso / Aeropuerto y/o pista cerrados por obstrucción / Huelga o conflicto laboral / Disturbios políticos / Atenuación de ruido / Toque de queda nocturno / Vuelos especiales / etc.'],
+ 93:['LLEGADA TARDÍA (ACFT ENTRANTE)','Llegada tardía de la aeronave desde otro vuelo o sector anterior (cuando llegue tarde, procurar una escala de 25 minutos).'],
+ 96:['CONTROL DE OPERACIONES','Reencaminamiento / Desvío / Consolidación / Cambio de aeronave por motivos distintos a los técnicos / A la espera de toda la tripulación / Cambio de tripulación (adelanto de servicio a retraso de servicio, máx. 10 min). NOTA: no aplica a cambios rutinarios de aeronave programados/planificados por OPS CONTROL (ver guía DL46).']
+};
+var dlLang=store.get('leal_dllang')||'ES';
+function applyLang(){
+  $('dlLang').textContent=dlLang;
+  $('rulesES').style.display=dlLang==='ES'?'':'none';
+  $('rulesEN').style.display=dlLang==='EN'?'':'none';
+}
+$('dlLang').onclick=function(){dlLang=dlLang==='ES'?'EN':'ES';store.set('leal_dllang',dlLang);applyLang();renderDL();buzz(10)};
+function noAcc(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 var catName={};CATS.forEach(function(c){catName[c.k]=c.n});
 var curCat='ALL';
 var catsEl=$('cats');
@@ -624,15 +682,18 @@ function renderDL(){
     if(curCat!=='ALL'&&d[1]!==curCat)return false;
     if(!q)return true;
     if(isNum)return String(d[0]).indexOf(q)===0;
-    var hay=(d[0]+' '+d[2]+' '+d[3]+' '+catName[d[1]]+' '+d[1]).toLowerCase();
-    return q.split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
+    var e=ES[d[0]]||['',''];
+    var hay=noAcc(d[0]+' '+d[2]+' '+d[3]+' '+catName[d[1]]+' '+d[1]+' '+e[0]+' '+e[1]+' '+CAT_ES[d[1]]);
+    return noAcc(q).split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
   });
   $('dlCnt').textContent=r.length+' código'+(r.length===1?'':'s');
   if(!r.length){list.innerHTML='<div class="empty">Sin resultados</div>';return}
   var frag=document.createDocumentFragment();
   r.forEach(function(d){
     var el=document.createElement('div');el.className='dl';
-    el.innerHTML='<button class="n'+(WARN[d[0]]?' warn':'')+'">'+d[0]+'</button><div><div class="c">'+esc(catName[d[1]])+'</div><div class="t">'+esc(d[2])+'</div><div class="d">'+esc(d[3])+'</div></div>';
+    var es=dlLang==='ES'&&ES[d[0]];
+    var cN=es?CAT_ES[d[1]]:catName[d[1]],tN=es?ES[d[0]][0]:d[2],dN=es?ES[d[0]][1]:d[3];
+    el.innerHTML='<button class="n'+(WARN[d[0]]?' warn':'')+'">'+d[0]+'</button><div><div class="c">'+esc(cN)+'</div><div class="t">'+esc(tN)+'</div><div class="d">'+esc(dN)+'</div></div>';
     el.querySelector('.n').onclick=function(){
       var t='DL'+d[0];
       try{navigator.clipboard.writeText(t).then(function(){toast('Copiado '+t)},function(){toast(t)})}catch(e){toast(t)}
@@ -718,9 +779,31 @@ function autoDetect(c){
     buzz([30,50,30]);
   }
 }
-function sendToPark(code){
-  $('pkIata').value=code;autoDetect(code);goTab('t-park');
-  setTimeout(function(){$('pkStand').focus()},150);
+function sendToPark(code,stand){
+  $('pkIata').value=code||'';autoDetect(code||'');goTab('t-park');
+  if(stand){
+    $('pkStand').value=String(stand);pk.stand=+stand;
+    document.querySelectorAll('#map .st').forEach(function(g){g.classList.toggle('sel',+g.dataset.n===+stand)});
+    renderPark();
+  }else{setTimeout(function(){$('pkStand').focus()},150)}
+}
+/* Evaluación compacta de stand + Schengen (para la pestaña Vuelos) */
+function evalStand(n,s){
+  if(!n)return null;
+  var zone=PROC.indexOf(n)>-1?'PROC':X3536.indexOf(n)>-1?'X':DIQ.indexOf(n)>-1?'DIQ':null;
+  if(!zone)return {cls:'info',txt:'❔ STAND '+n+' NO CONTEMPLADO'};
+  if(!s)return {cls:'info',txt:'❔ FALTA SABER SI ES SCHENGEN'};
+  if(zone==='PROC')return s==='S'?{cls:'ok',txt:'✅ PUERTA AUTOMÁTICA 24H'}:{cls:'bad',txt:'🚌 JARDINERAS · NO SCHENGEN EN PROCESADOR'};
+  if(zone==='X')return s==='S'?{cls:'ok',txt:'✅ DESEMBARQUE NORMAL · SOLO PASARELA'}:{cls:'bad',txt:'⛔ STAND NO PERMITIDO · JARDINERAS O CAMBIO'};
+  return s==='NS'?{cls:'ok',txt:'✅ PUERTA AUTOMÁTICA 24H'}:{cls:'bad',txt:'🚌 JARDINERAS · SCHENGEN EN DIQUE'};
+}
+function standVerdictHTML(n,s,big){
+  var v=evalStand(n,s);if(!v)return '';
+  var badges='';
+  if(STAR[n])badges+='<span class="tag" style="background:var(--amber);color:#000;border:0">SOLO PASARELA (*)</span>';
+  if(HASH[n])badges+='<span class="tag" style="background:var(--blue);color:#fff;border:0">SIN RESTRICCIONES WIWO (#)</span>';
+  var col=v.cls==='ok'?'background:var(--ok);color:#000':v.cls==='bad'?'background:var(--bad);color:#fff':'background:var(--bg3);color:var(--fg);border:1px dashed var(--mut)';
+  return '<span class="tag" style="'+col+(big?';font-size:15px;padding:8px 10px':'')+';border-radius:6px">'+v.txt+'</span>'+badges;
 }
 
 function renderPark(){
@@ -782,24 +865,40 @@ function openExt(url){
 $('fr24Alc').onclick=function(){openExt('https://www.flightradar24.com/data/airports/alc/arrivals')};
 var editId=null;
 function saveFlights(){store.set('leal_flights',flights)}
+function standHint(){
+  var v=$('fStand').value.replace(/\D/g,'').slice(0,2);$('fStand').value=v;
+  var o=clean($('fOrig').value);
+  $('fStandHint').innerHTML=v?'<div class="tags" style="display:flex;flex-wrap:wrap;gap:6px">'+(o.length===3?standVerdictHTML(+v,getSch(o),true):'<span class="tag" style="font-size:15px;padding:8px 10px">❔ PON LA PROCEDENCIA PARA SABER SI ES SCHENGEN</span>')+'</div>':'';
+}
+function origHint(){
+  var o=clean($('fOrig').value);$('fOrig').value=o;
+  var h=$('fOrigHint');
+  if(o.length<3){h.textContent='';}
+  else{var s=getSch(o);h.textContent='Llega desde '+o+' → '+(s==='S'?'🇪🇺 SCHENGEN':s==='NS'?'🛂 NO SCHENGEN':'❔ desconocido (añádelo en ⚙️ de Combustible)');}
+  standHint();
+}
+$('fOrig').addEventListener('input',origHint);
+$('fOrigSame').onclick=function(){var d=clean($('fDest').value);if(d.length!==3){toast('Primero pon el destino');return}$('fOrig').value=d;origHint();buzz(10)};
+$('fStand').addEventListener('input',function(){standHint();if(this.value.length===2)this.blur()});
 function provHint(){
+  setTimeout(standHint,0);
   var c=clean($('fDest').value);$('fDest').value=c;
   var h=$('fProvHint');
   if(c.length<3){h.textContent='';return}
-  var p=fuel[c],s=getSch(c);
-  h.textContent=(p?'⛽ '+p:'⛽ No en lista')+' · '+(s==='S'?'🇪🇺 SCHENGEN':s==='NS'?'🛂 NO SCHENGEN':'❔ Schengen desconocido');
+  var p=fuel[c];
+  h.textContent='Combustible para '+c+': '+(p?'⛽ '+p:'⛽ No en lista');
 }
 $('fDest').addEventListener('input',function(){provHint();if(this.value.length===3)$('fTime').focus()});
 $('fFr').addEventListener('input',function(){this.value=this.value.toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,5)});
 function resetForm(){
-  editId=null;$('fDest').value='';$('fTime').value='';$('fFr').value='';$('fNotes').value='';setPre('FR');provHint();
+  editId=null;$('fDest').value='';$('fTime').value='';$('fFr').value='';$('fStand').value='';$('fOrig').value='';$('fOrigHint').textContent='';$('fNotes').value='';setPre('FR');provHint();
   $('fSave').textContent='➕ GUARDAR VUELO';$('fCancel').style.display='none';$('fFormTitle').textContent='Añadir vuelo';
 }
 $('fCancel').onclick=resetForm;
 $('fSave').onclick=function(){
   var d=clean($('fDest').value),t=$('fTime').value,fr=$('fFr').value.trim(),n=$('fNotes').value.trim();
   if(d.length!==3&&!fr){toast('Pon destino o nº de vuelo');buzz([40,40,40]);return}
-  var obj={id:editId||Date.now().toString(36),dest:d,time:t,pre:($('fPre').value||'FR'),fr:fr,notes:n.slice(0,500)};
+  var obj={id:editId||Date.now().toString(36),dest:d,time:t,pre:($('fPre').value||'FR'),fr:fr,orig:clean($('fOrig').value),stand:($('fStand').value||''),notes:n.slice(0,500)};
   if(editId){flights=flights.map(function(f){return f.id===editId?obj:f})}else{flights.push(obj)}
   saveFlights();toast(editId?'Vuelo actualizado':'Vuelo guardado');buzz(20);resetForm();renderFlights();
 };
@@ -814,25 +913,26 @@ function renderFlights(){
   var now=nowMin(),nextMarked=false;
   var frag=document.createDocumentFragment();
   arr.forEach(function(f){
-    var p=f.dest?fuel[f.dest]:null,s=f.dest?getSch(f.dest):null,m=tMin(f.time);
+    var p=f.dest?fuel[f.dest]:null,s=f.orig?getSch(f.orig):null,m=tMin(f.time);
     var cls='fc'+(p==='EXOLUM'?' ex':p==='SLCA'?' sl':'');
     if(m!=null&&m<now-30)cls+=' past';
     else if(m!=null&&!nextMarked){cls+=' next';nextMarked=true}
     var el=document.createElement('div');el.className=cls;
     var tags='';
     if(f.dest)tags+='<span class="tag '+(p==='EXOLUM'?'ex':p==='SLCA'?'sl':'')+'">⛽ '+(p||'NO EN LISTA')+'</span>';
-    if(s)tags+='<span class="tag">'+(s==='S'?'SCHENGEN':'NO SCHENGEN')+'</span>';
+    if(f.orig)tags+='<span class="tag">DESDE '+f.orig+' · '+(s==='S'?'SCHENGEN':s==='NS'?'NO SCHENGEN':'¿SCHENGEN?')+'</span>';
+    if(f.stand)tags+='<span class="tag" style="border:2px solid var(--fg)">🅿️ '+sfx(+f.stand)+'</span>'+(f.orig?standVerdictHTML(+f.stand,s,false):'<span class="tag">❔ FALTA PROCEDENCIA</span>');
     el.innerHTML='<div class="tm"><b>'+(f.time||'--:--')+'</b><small>LLEGADA</small></div>'+
       '<div class="mid"><div><span class="dst">'+(f.dest||'---')+'</span>'+(f.fr?'<span class="fr">'+esc(preOf(f)+f.fr)+'</span>':'')+'</div>'+
       (tags?'<div class="tags">'+tags+'</div>':'')+
       (f.notes?'<div class="nt">'+esc(f.notes)+'</div>':'')+'</div>'+
-      '<div class="acts"><button class="e" aria-label="Editar">✏️</button>'+(frNum(f.fr)?'<button class="r" aria-label="Flightradar24">📡</button>':'')+(f.dest?'<button class="p" aria-label="Parking">🅿️</button>':'')+'<button class="x" aria-label="Borrar">✕</button></div>';
+      '<div class="acts"><button class="e" aria-label="Editar">✏️</button>'+(frNum(f.fr)?'<button class="r" aria-label="Flightradar24">📡</button>':'')+((f.orig||f.stand)?'<button class="p" aria-label="Parking">🅿️</button>':'')+'<button class="x" aria-label="Borrar">✕</button></div>';
     el.querySelector('.e').onclick=function(){
-      editId=f.id;$('fDest').value=f.dest;$('fTime').value=f.time;$('fFr').value=f.fr;$('fNotes').value=f.notes;setPre(preOf(f));provHint();
+      editId=f.id;$('fDest').value=f.dest;$('fTime').value=f.time;$('fFr').value=f.fr;$('fStand').value=f.stand||'';$('fOrig').value=f.orig||'';origHint();$('fNotes').value=f.notes;setPre(preOf(f));provHint();
       $('fSave').textContent='💾 ACTUALIZAR';$('fCancel').style.display='block';$('fFormTitle').textContent='Editando vuelo';
       document.querySelector('main').scrollTop=0;buzz(10);
     };
-    var pb=el.querySelector('.p');if(pb)pb.onclick=function(){sendToPark(f.dest)};
+    var pb=el.querySelector('.p');if(pb)pb.onclick=function(){sendToPark(f.orig||'',f.stand)};
     var rb=el.querySelector('.r');if(rb)rb.onclick=function(){openExt('https://www.flightradar24.com/data/flights/'+fCode(f).toLowerCase())};
     el.querySelector('.x').onclick=function(){if(confirm('¿Borrar '+(f.fr?preOf(f)+f.fr:f.dest)+'?')){flights=flights.filter(function(x){return x.id!==f.id});saveFlights();renderFlights()}};
     frag.appendChild(el);
@@ -846,7 +946,7 @@ setInterval(function(){if($('t-flights').classList.contains('on'))renderFlights(
 /* ===== AVISO LEGAL ===== */
 document.querySelectorAll('.tab').forEach(function(t){
   var d=document.createElement('div');d.className='discLine';
-  d.textContent='App particular y no oficial de Erick Ruiz. Sin garantía: verifica siempre con la documentación oficial y coordinación. El autor no se responsabiliza de errores ni de su uso.';
+  d.textContent='App particular y no oficial. Sin garantía: verifica siempre con la documentación oficial y coordinación. El autor no se responsabiliza de errores ni de su uso.';
   d.onclick=function(){$('disc').classList.add('on')};
   t.appendChild(d);
 });
@@ -855,7 +955,7 @@ $('discOk').onclick=function(){$('disc').classList.remove('on');store.set('leal_
 if(!store.get('leal_disc_v1'))$('disc').classList.add('on');
 
 /* ===== INIT ===== */
-renderFuel();renderDL();renderFlights();
+applyLang();renderFuel();renderDL();renderFlights();
 var lastTab=store.get('leal_tab');if(lastTab&&$(lastTab))goTab(lastTab);
 document.addEventListener('gesturestart',function(e){e.preventDefault()});
 })();
